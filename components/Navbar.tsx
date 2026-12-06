@@ -1,98 +1,232 @@
 "use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
-import Image from 'next/image';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import styles from "./Navbar.module.css";
+
+const NAV_ITEMS = [
+  { id: "lab", label: "Password lab", href: "/#lab" },
+  { id: "phish", label: "Phishing drill", href: "/#phish" },
+  { id: "programme", label: "Programme", href: "/#programme" },
+  { id: "glossary", label: "Glossary", href: "/#glossary" },
+] as const;
+
+type ThemeValue = "light" | "dark";
+
+const emptySubscribe = () => () => {};
+
+function getShortcutSnapshot(): string {
+  const platform =
+    (navigator as Navigator & { userAgentData?: { platform?: string } })
+      .userAgentData?.platform ||
+    navigator.platform ||
+    "";
+  return /Mac|iPhone|iPad/i.test(platform) ? "⌘K" : "Ctrl K";
+}
+
+function getShortcutServerSnapshot(): string {
+  return "Ctrl K";
+}
 
 export default function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
 
-  // Close the menu when a link is clicked
-  const handleLinkClick = () => setIsOpen(false);
+  const shortcutLabel = useSyncExternalStore(
+    emptySubscribe,
+    getShortcutSnapshot,
+    getShortcutServerSnapshot
+  );
+
+  const toggleTheme = useCallback(() => {
+    const root = document.documentElement;
+    const currentAttr = root.getAttribute("data-theme");
+    const current: ThemeValue =
+      currentAttr === "dark" || currentAttr === "light"
+        ? currentAttr
+        : window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+    const next: ThemeValue = current === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("c24-theme", next);
+    } catch {
+      // Ignore storage errors in restricted browsing modes.
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleToggleEvent = () => toggleTheme();
+    window.addEventListener("c24:toggle-theme", handleToggleEvent);
+    return () => {
+      window.removeEventListener("c24:toggle-theme", handleToggleEvent);
+    };
+  }, [toggleTheme]);
+
+  useEffect(() => {
+    let rafId = 0;
+
+    const updateProgress = () => {
+      rafId = 0;
+      const bar = progressRef.current;
+      if (!bar) return;
+      const scrollable =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const pct =
+        scrollable > 0
+          ? Math.min(100, Math.max(0, (window.scrollY / scrollable) * 100))
+          : 0;
+      bar.style.width = `${pct}%`;
+    };
+
+    const onScrollOrResize = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(updateProgress);
+      }
+    };
+
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (pathname !== "/") {
+      return;
+    }
+
+    const targets = NAV_ITEMS.map((item) =>
+      document.getElementById(item.id)
+    ).filter((el): el is HTMLElement => el !== null);
+
+    if (targets.length === 0 || !("IntersectionObserver" in window)) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveId(entry.target.id);
+          } else {
+            setActiveId((prev) => (prev === entry.target.id ? null : prev));
+          }
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  const visibleActiveId = pathname === "/" ? activeId : null;
+
+  const openPalette = () => {
+    window.dispatchEvent(new CustomEvent("c24:open-palette"));
+  };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/80 backdrop-blur-md">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-8">
-        
-        {/* Logo Section */}
-        <div className="flex items-center relative z-50">
-          <Link href="/" onClick={handleLinkClick} className="flex items-center">
-            <Image 
-              src="/branding/logo-light.png" 
-              alt="Connossieur24 Logo" 
-              width={400} 
-              height={80} 
-              className="h-8 md:h-10 w-auto object-contain" 
-              priority
-            />
-          </Link>
-        </div>
-        
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-          <Link href="/" className="hover:text-blue-600 transition-colors">Home</Link>
-          <Link href="/october" className="hover:text-blue-600 transition-colors">30 Days of Cyber</Link>
-          <Link href="/simulator" className="hover:text-blue-600 transition-colors">Threat Simulator</Link>
+    <header className={styles.bar}>
+      <div className={`c24-wrap ${styles.inner}`}>
+        <Link
+          className={styles.brand}
+          href="/"
+          aria-label="Connossieur24 home"
+        >
+          <Image
+            src="/branding/logo-light.png"
+            alt="Connossieur24"
+            width={1170}
+            height={213}
+            sizes="154px"
+            priority
+            className={`${styles.logo} c24-logo-light`}
+          />
+          <Image
+            src="/branding/logo-dark.png"
+            alt=""
+            aria-hidden="true"
+            width={1542}
+            height={307}
+            sizes="141px"
+            className={`${styles.logo} c24-logo-dark`}
+          />
+        </Link>
+
+        <nav className={styles.nav} aria-label="Primary">
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              className={styles.navLink}
+              aria-current={visibleActiveId === item.id ? "true" : undefined}
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
-        {/* Desktop CTA & Mobile Toggle */}
-        <div className="flex items-center gap-4 relative z-50">
-          <Link
-            href="/join" className="hidden md:block px-4 py-2 text-sm font-medium text-white bg-brand-blue rounded-md hover:bg-brand-navy transition-colors text-center">
-            Get Protected
-          </Link>
-          
-          <button 
-            className="md:hidden p-2 text-slate-600 hover:text-slate-900 transition-colors"
-            onClick={() => setIsOpen(!isOpen)}
-            aria-label="Toggle menu"
+        <button
+          id="cmdk"
+          type="button"
+          className={styles.kbdBtn}
+          aria-label="Jump to a section or action"
+          onClick={openPalette}
+        >
+          <span>Jump to</span>
+          <kbd className={styles.kbd} aria-hidden="true">
+            {shortcutLabel}
+          </kbd>
+        </button>
+
+        <button
+          id="theme"
+          type="button"
+          className={styles.iconBtn}
+          aria-label="Switch colour theme"
+          onClick={toggleTheme}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            aria-hidden="true"
           >
-            {isOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        </div>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+        </button>
+
+        <Link
+          className={`c24-btn c24-btn-sun c24-btn-sm ${styles.cta}`}
+          href="/#join"
+        >
+          Join free
+        </Link>
       </div>
 
-      {/* Mobile Navigation Menu */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.2 }}
-            className="absolute top-16 left-0 w-full bg-white border-b border-slate-200 shadow-lg md:hidden"
-          >
-            <nav className="flex flex-col px-4 py-6 space-y-4">
-              <Link 
-                href="/" 
-                onClick={handleLinkClick}
-                className="text-lg font-medium text-slate-900 hover:text-blue-600 transition-colors py-2 border-b border-slate-100"
-              >
-                Home
-              </Link>
-              <Link 
-                href="/october" 
-                onClick={handleLinkClick}
-                className="text-lg font-medium text-slate-900 hover:text-blue-600 transition-colors py-2 border-b border-slate-100"
-              >
-                30 Days of Cyber
-              </Link>
-              <Link 
-                href="/simulator" 
-                onClick={handleLinkClick}
-                className="text-lg font-medium text-slate-900 hover:text-blue-600 transition-colors py-2 border-b border-slate-100"
-              >
-                Threat Simulator
-              </Link>
-              <button className="w-full mt-4 px-4 py-3 text-base font-medium text-white bg-brand-blue rounded-md hover:bg-brand-navy transition-colors">
-                Get Protected
-              </button>
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div
+        ref={progressRef}
+        className={styles.scrollProgress}
+        aria-hidden="true"
+      />
     </header>
   );
 }

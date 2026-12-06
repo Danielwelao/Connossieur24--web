@@ -1,0 +1,247 @@
+.footer {
+  background: var(--footer-bg);
+  color: var(--footer-muted);
+  padding-block: 56px 40px;
+  font-size: 14.5px;
+  border-top: 1px solid var(--footer-line);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 0.85fr)) minmax(0, 1.25fr);
+  gap: 40px 32px;
+}
+
+.brandCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.brandLink {
+  display: inline-block;
+  width: fit-content;
+}
+
+.logo {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+
+.tagline {
+  color: var(--footer-subtle);
+  max-width: 34ch;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.contact {
+  font: 500 13.5px / 1.4 var(--font-mono);
+  color: var(--footer-ink);
+  text-decoration: none;
+  width: fit-content;
+}
+
+.contact:hover {
+  color: var(--sun);
+  text-decoration: underline;
+}
+
+.heading {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--footer-ink);
+  margin: 0 0 14px;
+  letter-spacing: -0.015em;
+}
+
+.linkList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.link {
+  color: var(--footer-muted);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.link:hover {
+  color: var(--sun);
+}
+
+.formCopy {
+  color: var(--footer-subtle);
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+
+.form {
+  display: grid;
+  gap: 10px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.input {
+  width: 100%;
+  font: 500 15px / 1.2 var(--font-ui);
+  padding: 13px 16px;
+  border: 2px solid var(--footer-line);
+  border-radius: 14px;
+  background: var(--footer-surface);
+  color: var(--footer-ink);
+}
+
+.input::placeholder {
+  color: var(--footer-subtle);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--sun);
+}
+
+.input:disabled {
+  opacity: 0.6;
+}
+
+.submitBtn {
+  width: 100%;
+  font: 600 15px / 1 var(--font-ui);
+  padding: 14px 18px;
+  border-radius: 999px;
+  border: 2px solid var(--brand-static);
+  background: var(--brand-static);
+  color: var(--on-dark);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: var(--sun);
+  border-color: var(--sun);
+  color: var(--sun-ink);
+  transform: translateY(-2px);
+}
+
+.submitBtn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.feedback {
+  font-size: 13px;
+  font-weight: 500;
+  margin: 2px 0 0;
+  min-height: 1.3em;
+}
+
+.feedbackOk {
+  color: var(--footer-good);
+}
+
+.feedbackErr {
+  color: var(--footer-bad);
+}
+
+.bottom {
+  margin-top: 44px;
+  padding-top: 24px;
+  border-top: 1px solid var(--footer-line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 24px;
+  font-size: 13.5px;
+  color: var(--footer-subtle);
+}
+
+.legalNote {
+  margin: 0;
+}
+
+.socials {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.socialLink {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--footer-line);
+  display: grid;
+  place-items: center;
+  color: var(--footer-muted);
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.socialLink:hover {
+  border-color: var(--sun);
+  color: var(--footer-ink);
+}
+
+.socialLink svg {
+  width: 18px;
+  height: 18px;
+}
+
+.location {
+  font: 500 12.5px / 1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
