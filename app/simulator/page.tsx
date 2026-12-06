@@ -15,7 +15,7 @@ export default function SimulatorHub() {
             Threat <span className="text-blue-500">Simulator</span>
           </h1>
           <p className="text-xl text-slate-400">
-            Test your defensive instincts in a safe, controlled sandbox. Experience real-world cyber attacks from the perspective of the target—and the attacker.
+            Test your defensive instincts in a safe, controlled sandbox. Experience real-world cyber attacks from the perspective of the target and the attacker.
           </p>
         </div>
 
