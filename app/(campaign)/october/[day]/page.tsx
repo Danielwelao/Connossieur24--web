@@ -1,152 +1,178 @@
-import fs from 'fs';
-import path from 'path';
-import matter from 'gray-matter';
-import { MDXRemote } from 'next-mdx-remote/rsc';
-import { notFound } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft, Calendar, Lock, ChevronRight, ChevronLeft } from 'lucide-react';
-import MarkCompleteButton from '@/components/MarkCompleteButton';
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { MDXRemote } from "next-mdx-remote/rsc";
+import { formatReleaseDate, getOctoberLesson } from "@/lib/october";
+import MarkCompleteButton from "@/components/MarkCompleteButton";
+import styles from "../October.module.css";
 
-// Force dynamic execution so clearance gates evaluate live on every incoming request
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-export async function generateStaticParams() {
-  const contentDir = path.join(process.cwd(), 'content/october');
-  if (!fs.existsSync(contentDir)) return [];
-  
-  const files = fs.readdirSync(contentDir);
-  return files
-    .filter((filename) => filename.endsWith('.mdx'))
-    .map((filename) => ({
-      day: filename.replace('.mdx', ''),
-    }));
+interface DayPageProps {
+  params: Promise<{ day: string }>;
 }
 
-function getPost(slug: string) {
-  const contentDir = path.join(process.cwd(), 'content/october');
-  const filePath = path.join(contentDir, `${slug}.mdx`);
-  
-  if (!fs.existsSync(filePath)) return null;
-  
-  const fileContents = fs.readFileSync(filePath, 'utf8');
-  const { data, content } = matter(fileContents);
-  return { data, content };
-}
-
-export default async function DayPage({ params }: { params: Promise<{ day: string }> }) {
+export async function generateMetadata({
+  params,
+}: DayPageProps): Promise<Metadata> {
   const { day } = await params;
-  const post = getPost(day);
-  
-  if (!post) notFound();
+  const lesson = getOctoberLesson(day);
 
-  // Get current date in West Africa Time (WAT / Africa/Lagos) in YYYY-MM-DD
-  const todayWAT = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Africa/Lagos',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-
-  // Normalize release date to YYYY-MM-DD string
-  let releaseDateStr = '';
-  if (post.data.date instanceof Date) {
-    releaseDateStr = post.data.date.toISOString().split('T')[0];
-  } else {
-    releaseDateStr = String(post.data.date).trim();
+  if (!lesson) {
+    return { title: "Lesson Not Found · Connossieur24" };
   }
 
-  // Direct date string comparison (e.g. "2026-10-08" >= "2026-10-08")
-  const isAvailable = todayWAT >= releaseDateStr;
+  if (!lesson.isAvailable) {
+    return {
+      title: `Day ${lesson.dayNumber} (Upcoming) · Connossieur24`,
+      description: "This lesson unlocks on its scheduled release date.",
+    };
+  }
 
-  // Safe UI date string formatters
-  const formattedReleaseDate = new Date(`${releaseDateStr}T00:00:00`).toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-  });
+  return {
+    title: `${lesson.title} · Connossieur24`,
+    description: lesson.summary,
+  };
+}
 
-  const formattedShortReleaseDate = new Date(`${releaseDateStr}T00:00:00`).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+export default async function DayPage({ params }: DayPageProps) {
+  const { day } = await params;
+  const lesson = getOctoberLesson(day);
 
-  // Calculate Next/Prev routes
-  const currentDayNum = parseInt(post.data.day);
-  const prevDaySlug = currentDayNum > 1 ? `day-${currentDayNum - 1}` : null;
-  const nextDaySlug = currentDayNum < 30 ? `day-${currentDayNum + 1}` : null;
+  if (!lesson) {
+    notFound();
+  }
 
-  if (!isAvailable) {
+  if (!lesson.isAvailable) {
+    const unlockDate = formatReleaseDate(lesson.date, "long");
+
     return (
-      <main className="min-h-screen bg-[#020617] px-4 py-24 flex items-center justify-center">
-        <div className="bg-[#0F172A] rounded-2xl p-12 border border-slate-800 text-center max-w-md w-full shadow-2xl">
-          <div className="w-16 h-16 bg-slate-800/50 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Lock className="h-8 w-8 text-slate-500" />
+      <section className={styles.statusPage}>
+        <div className="c24-wrap">
+          <div className={styles.statusCard}>
+            <div className={styles.statusIcon} aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+            </div>
+            <span className={styles.statusBadge}>
+              Day {String(lesson.dayNumber).padStart(2, "0")} · Upcoming
+            </span>
+            <h1>Not unlocked yet</h1>
+            <p>
+              This lesson opens on {unlockDate}. Check back then or explore the
+              published lessons in the archive.
+            </p>
+            <div className={styles.statusActions}>
+              <Link className="c24-btn c24-btn-dark" href="/october">
+                Back to 30 Days of Cyber
+              </Link>
+              <Link className="c24-btn" href="/#phish">
+                Try the phishing drill
+              </Link>
+            </div>
           </div>
-          <h1 className="text-2xl font-bold text-white mb-2">Clearance Required</h1>
-          <p className="text-slate-400 mb-8">
-            This module remains classified until {formattedReleaseDate}.
-          </p>
-          <Link href="/october" className="inline-block w-full py-3 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-lg transition-colors">
-            Return to Command Center
-          </Link>
         </div>
-      </main>
+      </section>
     );
   }
 
+  const publishedDate = formatReleaseDate(lesson.date, "short");
+
   return (
-    <main className="min-h-screen bg-[#020617] px-4 md:px-8 py-12 md:py-24">
-      <div className="max-w-4xl mx-auto">
-        <Link 
-          href="/october" 
-          className="inline-flex items-center text-sm font-medium text-slate-400 hover:text-blue-400 mb-8 transition-colors"
-        >
-          <ArrowLeft size={16} className="mr-2" />
-          Back to 30 Days of Cyber
+    <section className={styles.lessonPage}>
+      <div className={`c24-wrap ${styles.lessonWrap}`}>
+        <Link className={styles.backLink} href="/october">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5M11 18l-6-6 6-6" />
+          </svg>
+          <span>Back to 30 Days of Cyber</span>
         </Link>
 
-        <article className="bg-[#0F172A] rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
-          {/* Header */}
-          <div className="bg-slate-900/50 px-6 md:px-12 py-12 border-b border-slate-800">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="px-3 py-1 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-sm font-bold rounded-full">
-                DAY {post.data.day}
-              </div>
-              <div className="flex items-center text-slate-500 text-sm font-medium">
-                <Calendar size={14} className="mr-2" />
-                {formattedShortReleaseDate}
-              </div>
+        <article className={styles.article}>
+          <header className={styles.articleHeader}>
+            <div className={styles.articleMeta}>
+              {publishedDate && (
+                <span className={styles.metaItem}>{publishedDate}</span>
+              )}
+              <span className={styles.metaItem}>
+                {lesson.readingMinutes} min read
+              </span>
             </div>
-            <h1 className="text-3xl md:text-5xl font-bold text-white mb-6 leading-tight">
-              {post.data.title}
-            </h1>
-          </div>
+            <h1 className={styles.articleTitle}>{lesson.title}</h1>
+          </header>
 
-          {/* MDX Content body */}
-          <div className="px-6 md:px-12 py-12">
-            <div className="prose prose-invert prose-lg prose-blue max-w-none prose-headings:font-bold prose-a:text-blue-400 hover:prose-a:text-blue-300 prose-img:rounded-xl">
-              <MDXRemote source={post.content} />
+          <div className={styles.articleBody}>
+            <div className={styles.mdxBody}>
+              <MDXRemote source={lesson.content} />
             </div>
           </div>
 
-          {/* Module Navigation */}
-          <div className="bg-slate-900/30 px-6 md:px-12 py-8 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4">
-            {prevDaySlug ? (
-              <Link href={`/october/${prevDaySlug}`} className="flex items-center text-sm font-medium text-slate-400 hover:text-white transition-colors">
-                <ChevronLeft size={16} className="mr-1" /> Previous Module
-              </Link>
-            ) : <div />}
+          <nav className={styles.lessonNav} aria-label="Lesson navigation">
+            <div>
+              {lesson.prevSlug && (
+                <Link
+                  className={styles.navStep}
+                  href={`/october/${lesson.prevSlug}`}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M15 18l-6-6 6-6" />
+                  </svg>
+                  <span>Previous lesson</span>
+                </Link>
+              )}
+            </div>
 
-            <MarkCompleteButton day={post.data.day.toString()} />
+            <MarkCompleteButton day={String(lesson.dayNumber)} />
 
-            {nextDaySlug ? (
-              <Link href={`/october/${nextDaySlug}`} className="flex items-center text-sm font-medium text-slate-400 hover:text-white transition-colors">
-                Next Module <ChevronRight size={16} className="ml-1" />
-              </Link>
-            ) : <div />}
-          </div>
+            <div className={styles.navNext}>
+              {lesson.nextSlug && (
+                <Link
+                  className={styles.navStep}
+                  href={`/october/${lesson.nextSlug}`}
+                >
+                  <span>Next lesson</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </Link>
+              )}
+            </div>
+          </nav>
         </article>
       </div>
-    </main>
+    </section>
   );
 }

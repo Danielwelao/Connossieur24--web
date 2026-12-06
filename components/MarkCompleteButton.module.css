@@ -1,0 +1,37 @@
+.button {
+  font: 600 14.5px / 1 var(--font-ui);
+  padding: 13px 20px;
+  border-radius: 999px;
+  border: 2px solid var(--brand);
+  background: var(--brand);
+  color: var(--on-dark);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: transform 0.15s, background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.button:hover {
+  transform: translateY(-2px);
+}
+
+.button svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.completed {
+  background: var(--good-soft);
+  border-color: var(--good);
+  color: var(--good);
+}
+
+@media (max-width: 640px) {
+  .button {
+    width: 100%;
+  }
+}
